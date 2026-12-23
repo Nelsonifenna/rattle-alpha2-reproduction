@@ -153,6 +153,28 @@ else
   echo "EVAA lab missing: $EVAA_LAB" | tee "$EVIDENCE/evaa-missing.txt"
 fi
 echo "evaa_new_exit=$evaa_new_code evaa_check_exit=$evaa_check_code evaa_replay_exit=$evaa_replay_code" | tee "$EVIDENCE/evaa-exits.txt"
+
+record rattle-tolk-new-help rattle-tolk new --help || true
+EVAA_COPY="$WORK/evaa-copy"
+rm -rf "$EVAA_COPY"
+cp -R "$SOURCE/tools/tolk/research/evaa" "$EVAA_COPY" 2>"$EVIDENCE/evaa-copy.log" || true
+if [ -d "$EVAA_COPY" ]; then
+  (cd "$EVAA_COPY" && record evaa-copy-check rattle-tolk check --json)
+  evaa_copy_check_code=$?
+  (cd "$EVAA_COPY" && record evaa-copy-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
+  evaa_copy_replay_code=$?
+  {
+    echo "--- evaa-copy files ---"
+    find "$EVAA_COPY" -maxdepth 4 -type f | sort | head -200
+    echo "--- evaa-copy reconciliation references ---"
+    grep -RIn -E '253|254|255|supplied|borrowed|net|reconcil|position' "$EVAA_COPY" 2>/dev/null | head -300
+  } > "$EVIDENCE/evaa-copy-discovery.txt" 2>&1
+  cat "$EVIDENCE/evaa-copy-discovery.txt"
+else
+  evaa_copy_check_code=127
+  evaa_copy_replay_code=127
+fi
+echo "evaa_copy_check_exit=$evaa_copy_check_code evaa_copy_replay_exit=$evaa_copy_replay_code" | tee "$EVIDENCE/evaa-copy-exits.txt"
 echo "=== EXECUTION END ==="
 
 {
@@ -168,10 +190,22 @@ echo "=== EXECUTION END ==="
   echo "- EVAA new exit: ${evaa_new_code:-not run}"
   echo "- EVAA check exit: ${evaa_check_code:-not run}"
   echo "- EVAA replay exit: ${evaa_replay_code:-not run}"
+  echo "- EVAA copy check exit: ${evaa_copy_check_code:-not run}"
+  echo "- EVAA copy replay exit: ${evaa_copy_replay_code:-not run}"
   echo ""
   echo "### Commands"
   echo '```'
   cat "$EVIDENCE/commands.log"
+  echo '```'
+  echo ""
+  echo "### EVAA new log"
+  echo '```'
+  cat "$EVIDENCE/evaa-new.log" 2>/dev/null || echo "not recorded"
+  echo '```'
+  echo ""
+  echo "### Rattle Tolk help"
+  echo '```'
+  cat "$EVIDENCE/rattle-tolk-help.log" 2>/dev/null || echo "not recorded"
   echo '```'
   echo ""
   echo "### Discovery"
