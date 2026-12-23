@@ -109,6 +109,53 @@ cat "$EVIDENCE/public-docs.txt"
 cat "$EVIDENCE/discovery.txt"
 
 {
+  echo "=== EXECUTION START ==="
+  echo "--- quickstart context ---"
+  sed -n '60,125p' "$SOURCE/docs/index.md" || true
+  echo "--- starter files ---"
+  find "$SOURCE/rattle/tests/outside" -maxdepth 3 -type f 2>/dev/null | sort | head -100
+} > "$EVIDENCE/execution-context.txt" 2>&1
+cat "$EVIDENCE/execution-context.txt"
+
+STARTER="$SOURCE/rattle/tests/outside"
+if [ -d "$STARTER" ]; then
+  (cd "$STARTER" && record starter-build bazel build //:program)
+  starter_build_code=$?
+  (cd "$STARTER" && record starter-run bazel run //:program)
+  starter_run_code=$?
+else
+  starter_build_code=127
+  starter_run_code=127
+  echo "Starter directory missing: $STARTER" | tee "$EVIDENCE/starter-missing.txt"
+fi
+echo "starter_build_exit=$starter_build_code starter_run_exit=$starter_run_code" | tee "$EVIDENCE/starter-exits.txt"
+
+EVAA_PARENT="$WORK/evaa-work"
+mkdir -p "$EVAA_PARENT"
+(cd "$EVAA_PARENT" && record evaa-new rattle-tolk new evaa-lab --template evaa)
+evaa_new_code=$?
+EVAA_LAB="$EVAA_PARENT/evaa-lab"
+if [ -d "$EVAA_LAB" ]; then
+  (cd "$EVAA_LAB" && record evaa-check rattle-tolk check --json)
+  evaa_check_code=$?
+  (cd "$EVAA_LAB" && record evaa-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
+  evaa_replay_code=$?
+  {
+    echo "--- evaa-lab files ---"
+    find "$EVAA_LAB" -maxdepth 4 -type f | sort | head -200
+    echo "--- reconciliation references ---"
+    grep -RIn -E '253|254|255|supplied|borrowed|net|reconcil|position' "$EVAA_LAB" 2>/dev/null | head -300
+  } > "$EVIDENCE/evaa-discovery.txt" 2>&1
+  cat "$EVIDENCE/evaa-discovery.txt"
+else
+  evaa_check_code=127
+  evaa_replay_code=127
+  echo "EVAA lab missing: $EVAA_LAB" | tee "$EVIDENCE/evaa-missing.txt"
+fi
+echo "evaa_new_exit=$evaa_new_code evaa_check_exit=$evaa_check_code evaa_replay_exit=$evaa_replay_code" | tee "$EVIDENCE/evaa-exits.txt"
+echo "=== EXECUTION END ==="
+
+{
   echo "## Rattle alpha.2 reproduction"
   echo ""
   echo "- Install exit: $install_code"
@@ -116,6 +163,11 @@ cat "$EVIDENCE/discovery.txt"
   echo "- Memory: $(free -h | awk '/^Mem:/ {print $2 " total, " $7 " available"}')"
   echo "- Bazel: $(bazel --version 2>/dev/null | head -1 || echo missing)"
   echo "- Prefix size: $(du -sh "$PREFIX" 2>/dev/null | awk '{print $1}')"
+  echo "- Starter build exit: ${starter_build_code:-not run}"
+  echo "- Starter run exit: ${starter_run_code:-not run}"
+  echo "- EVAA new exit: ${evaa_new_code:-not run}"
+  echo "- EVAA check exit: ${evaa_check_code:-not run}"
+  echo "- EVAA replay exit: ${evaa_replay_code:-not run}"
   echo ""
   echo "### Commands"
   echo '```'
