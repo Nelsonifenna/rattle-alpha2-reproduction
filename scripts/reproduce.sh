@@ -93,5 +93,40 @@ for file in \
 done > "$EVIDENCE/public-docs.txt" 2>&1
 cat "$EVIDENCE/public-docs.txt"
 
+{
+  echo "=== DISCOVERY START ==="
+  echo "--- top level ---"
+  find "$SOURCE" -maxdepth 2 -mindepth 1 | sort | head -200
+  echo "--- tolk tool files ---"
+  find "$SOURCE/tools/tolk" -maxdepth 3 -type f 2>/dev/null | sort | head -200
+  echo "--- example and starter paths ---"
+  find "$SOURCE" -maxdepth 4 \( -iname '*starter*' -o -iname '*example*' -o -iname '*evaa*' \) | sort | head -200
+  echo "--- documented commands ---"
+  grep -RIn --exclude-dir=.git -E 'rattle-tolk|bazel (run|build|test)|starter|EVAA|replay|negative' \
+    "$SOURCE/README.md" "$SOURCE/docs" "$SOURCE/tools/tolk" 2>/dev/null | head -300
+  echo "=== DISCOVERY END ==="
+} > "$EVIDENCE/discovery.txt" 2>&1
+cat "$EVIDENCE/discovery.txt"
+
+{
+  echo "## Rattle alpha.2 reproduction"
+  echo ""
+  echo "- Install exit: $install_code"
+  echo "- Runner CPUs: $(nproc)"
+  echo "- Memory: $(free -h | awk '/^Mem:/ {print $2 " total, " $7 " available"}')"
+  echo "- Bazel: $(bazel --version 2>/dev/null | head -1 || echo missing)"
+  echo "- Prefix size: $(du -sh "$PREFIX" 2>/dev/null | awk '{print $1}')"
+  echo ""
+  echo "### Commands"
+  echo '```'
+  cat "$EVIDENCE/commands.log"
+  echo '```'
+  echo ""
+  echo "### Discovery"
+  echo '```'
+  head -300 "$EVIDENCE/discovery.txt"
+  echo '```'
+} >> "${GITHUB_STEP_SUMMARY:-$EVIDENCE/summary.md}"
+
 df -h | tee "$EVIDENCE/disk-after-install.txt"
 du -sh "$PREFIX" | tee "$EVIDENCE/prefix-size.txt" || true
