@@ -68,7 +68,7 @@ The component rule flags the second snapshot. A net-only rule misses it because 
 
 ## Recommendation
 
-Alpha.2 reproduces cleanly once Node.js 24 and Acton 1.2.1 are present. The smallest evidence-led follow-up is a focused documentation and regression fix: link prerequisites before the first EVAA lab command, note that the first check also verifies the standard library and can take several minutes, explain that bundle.json indexes files in its run directory and replay needs the matching local model, and add one regression that replays the saved failure runId after the restored contract passes. That change touches no proof logic or trusted base. It was opened as https://github.com/ever-guild/rattle/pull/57 after maintainer direction on issue 19.
+Alpha.2 reproduces cleanly once Node.js 24 and Acton 1.2.1 are present. PR 57 is documentation only: it links prerequisites before the first EVAA lab command, notes that the first check also verifies the standard library and can take several minutes, and explains that bundle.json indexes files in its run directory and replay needs the matching local model executable and the whole run directory. The saved run regression is in PR 51, not PR 57.
 
 ## Evidence runs
 
