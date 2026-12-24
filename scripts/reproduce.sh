@@ -147,6 +147,15 @@ if [ -d "$EVAA_LAB" ]; then
     grep -RIn -E '253|254|255|supplied|borrowed|net|reconcil|position' "$EVAA_LAB" 2>/dev/null | head -300
   } > "$EVIDENCE/evaa-discovery.txt" 2>&1
   cat "$EVIDENCE/evaa-discovery.txt"
+  {
+    for file in README.md rattle-tolk.json Acton.toml reference/positions.tolk.in contracts/Reconciliation.tolk; do
+      if [ -f "$EVAA_LAB/$file" ]; then
+        echo "===== evaa-lab/$file ====="
+        sed -n '1,220p' "$EVAA_LAB/$file"
+      fi
+    done
+  } > "$EVIDENCE/evaa-lab-context.txt" 2>&1
+  cat "$EVIDENCE/evaa-lab-context.txt"
 else
   evaa_check_code=127
   evaa_replay_code=127
@@ -193,24 +202,22 @@ echo "=== EXECUTION END ==="
   echo "- EVAA copy check exit: ${evaa_copy_check_code:-not run}"
   echo "- EVAA copy replay exit: ${evaa_copy_replay_code:-not run}"
   echo ""
+  echo "### Parsed EVAA results"
+  echo '```'
+  for name in evaa-check evaa-replay evaa-copy-check evaa-copy-replay; do
+    echo "$name:"
+    jq -c '{command,status,modelProof,tolkEquivalence,traceCheck,error,stages,coverage}' "$EVIDENCE/$name.log" 2>/dev/null || cat "$EVIDENCE/$name.log" 2>/dev/null || echo "not recorded"
+  done
+  echo '```'
+  echo ""
+  echo "### EVAA lab context"
+  echo '```'
+  cat "$EVIDENCE/evaa-lab-context.txt" 2>/dev/null || echo "not recorded"
+  echo '```'
+  echo ""
   echo "### Commands"
   echo '```'
   cat "$EVIDENCE/commands.log"
-  echo '```'
-  echo ""
-  echo "### EVAA new log"
-  echo '```'
-  cat "$EVIDENCE/evaa-new.log" 2>/dev/null || echo "not recorded"
-  echo '```'
-  echo ""
-  echo "### Rattle Tolk help"
-  echo '```'
-  cat "$EVIDENCE/rattle-tolk-help.log" 2>/dev/null || echo "not recorded"
-  echo '```'
-  echo ""
-  echo "### Discovery"
-  echo '```'
-  head -300 "$EVIDENCE/discovery.txt"
   echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-$EVIDENCE/summary.md}"
 
