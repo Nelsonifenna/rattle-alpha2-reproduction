@@ -1,7 +1,5 @@
-# Rattle 1.0.0-alpha.2 independent reproduction report
+#reproduction report
 
-Author: Nelsonifenna
-Date: 24 December 2026 UTC
 Target: ever-guild/rattle release 1.0.0-alpha.2, commit b49407d
 Final clean run: https://github.com/Nelsonifenna/rattle-alpha2-reproduction/actions/runs/51486394364
 Final script commit: 97f96b51880470740fa2eeeae75a8482ddf716da
