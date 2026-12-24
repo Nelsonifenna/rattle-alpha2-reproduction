@@ -2,8 +2,6 @@ name: Reproduce Rattle alpha.2
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
