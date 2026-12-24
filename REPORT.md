@@ -39,6 +39,15 @@ Check whether a new contributor can install the published alpha.2 release in a c
 
 Tolk equivalence remained not-proved in the check output. This report does not claim full Tolk equivalence, EVAA contract correctness, or evidence of a real incident. The second snapshot and the net-only rule are deliberate controls.
 
+### Generated EVAA lab run
+
+- Working directory: the generated `evaa-lab` directory. Command: `rattle-tolk check --json`. Result: the positive check passed, and the negative check after weakening the rule exited 4.
+- Working directory: the generated `evaa-lab` directory. Command: `rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json`. Result: the positive replay passed, the negative replay exited 4, and replaying the saved failure at its original run path after restoring the rule exited 4.
+
+### Bundled research copy run
+
+- Context: the bundled research copy, not the generated lab and not the README script. This report does not document its exact working directory or commands, so none are stated here. Result in that context: check exit 3 and replay exit 5. Those numbers do not apply to the generated lab above, where the negative check and negative replay both exit 4.
+
 ## What the EVAA case shows
 
 The first snapshot agrees on both components: supplied 254 and borrowed 1.
