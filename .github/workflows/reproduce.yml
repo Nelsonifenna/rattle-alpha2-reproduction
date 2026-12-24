@@ -18,6 +18,11 @@ jobs:
       - name: Check out reproduction scripts
         uses: actions/checkout@v4
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Free runner disk space
         shell: bash
         run: |
