@@ -7,7 +7,9 @@ WORK="${RUNNER_TEMP:-$ROOT/work}"
 PREFIX="$WORK/rattle-prefix"
 ISOLATED_HOME="$WORK/rattle-home"
 INSTALLER="$WORK/rattle-install"
-EXPECTED_INSTALLER_SHA256="b51f8b3b711352f59491229710b8d11387a870c81abe3f19713acdd96af0ed24"
+# Installer reviewed again on 2026-12-24 after upstream added WASM handling
+# for later releases. The alpha.2 path remains compiler and Tolk driver only.
+EXPECTED_INSTALLER_SHA256="54a832daa2dcc78c44efadc95c92b9f42f6ab251c387809256b73a7d59d0eb48"
 TAG="1.0.0-alpha.2"
 
 mkdir -p "$EVIDENCE" "$WORK" "$PREFIX" "$ISOLATED_HOME"
