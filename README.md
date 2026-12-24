@@ -1,6 +1,6 @@
-# Rattle alpha.2 independent reproduction
+# Rattle alpha.2
 
-Independent reproduction of Ever Guild Rattle release 1.0.0-alpha.2 on a clean GitHub hosted Linux runner, by Nelsonifenna.
+Independent reproduction of Ever Guild Rattle release 1.0.0-alpha.2 on a clean GitHub hosted Linux runner
 
 Result: install, starter build and run, EVAA check and replay, net-only negative control, restore, and saved failure replay all recorded with exact exit codes. See REPORT.md for the full evidence, friction found, and skipped checks.
 
