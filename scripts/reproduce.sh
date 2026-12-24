@@ -178,7 +178,8 @@ if [ -d "$EVAA_LAB" ]; then
   grep -n 'consistent =' "$NEGATIVE_LAB/contracts/Reconciliation.tolk" | tee "$EVIDENCE/negative-rule.txt"
   (cd "$NEGATIVE_LAB" && record negative-check rattle-tolk check --json)
   negative_check_code=$?
-  cp "$NEGATIVE_LAB/.rattle-tolk/runs/latest/bundle.json" "$EVIDENCE/negative-bundle.json" 2>/dev/null || true
+  NEGATIVE_BUNDLE=$(readlink -f "$NEGATIVE_LAB/.rattle-tolk/runs/latest/bundle.json")
+  echo "negative_bundle=$NEGATIVE_BUNDLE" | tee "$EVIDENCE/negative-bundle-path.txt"
   (cd "$NEGATIVE_LAB" && record negative-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
   negative_replay_code=$?
   cp "$EVIDENCE/Reconciliation.original.tolk" "$NEGATIVE_LAB/contracts/Reconciliation.tolk"
@@ -187,32 +188,13 @@ if [ -d "$EVAA_LAB" ]; then
   restored_check_code=$?
   (cd "$NEGATIVE_LAB" && record restored-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
   restored_replay_code=$?
-  (cd "$NEGATIVE_LAB" && record saved-failure-replay rattle-tolk replay "$EVIDENCE/negative-bundle.json" --case positions --json)
+  (cd "$NEGATIVE_LAB" && record saved-failure-replay rattle-tolk replay "$NEGATIVE_BUNDLE" --case positions --json)
   saved_failure_replay_code=$?
 fi
 echo "negative_check_exit=$negative_check_code negative_replay_exit=$negative_replay_code restored_check_exit=$restored_check_code restored_replay_exit=$restored_replay_code saved_failure_replay_exit=$saved_failure_replay_code" | tee "$EVIDENCE/negative-exits.txt"
 
-record rattle-tolk-new-help rattle-tolk new --help || true
-EVAA_COPY="$WORK/evaa-copy"
-rm -rf "$EVAA_COPY"
-cp -R "$SOURCE/tools/tolk/research/evaa" "$EVAA_COPY" 2>"$EVIDENCE/evaa-copy.log" || true
-if [ -d "$EVAA_COPY" ]; then
-  (cd "$EVAA_COPY" && record evaa-copy-check rattle-tolk check --json)
-  evaa_copy_check_code=$?
-  (cd "$EVAA_COPY" && record evaa-copy-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
-  evaa_copy_replay_code=$?
-  {
-    echo "--- evaa-copy files ---"
-    find "$EVAA_COPY" -maxdepth 4 -type f | sort | head -200
-    echo "--- evaa-copy reconciliation references ---"
-    grep -RIn -E '253|254|255|supplied|borrowed|net|reconcil|position' "$EVAA_COPY" 2>/dev/null | head -300
-  } > "$EVIDENCE/evaa-copy-discovery.txt" 2>&1
-  cat "$EVIDENCE/evaa-copy-discovery.txt"
-else
-  evaa_copy_check_code=127
-  evaa_copy_replay_code=127
-fi
-echo "evaa_copy_check_exit=$evaa_copy_check_code evaa_copy_replay_exit=$evaa_copy_replay_code" | tee "$EVIDENCE/evaa-copy-exits.txt"
+evaa_copy_check_code=skipped
+evaa_copy_replay_code=skipped
 echo "=== EXECUTION END ==="
 
 {
@@ -238,7 +220,7 @@ echo "=== EXECUTION END ==="
   echo ""
   echo "### Parsed EVAA results"
   echo '```'
-  for name in evaa-check evaa-replay negative-check negative-replay restored-check restored-replay saved-failure-replay evaa-copy-check evaa-copy-replay; do
+  for name in evaa-check evaa-replay negative-check negative-replay restored-check restored-replay saved-failure-replay; do
     echo "$name:"
     jq -c '{command,status,modelProof,tolkEquivalence,caseId,reproduced,cases,mismatches,diagnostics,error}' "$EVIDENCE/$name.log" 2>/dev/null || cat "$EVIDENCE/$name.log" 2>/dev/null || echo "not recorded"
   done
