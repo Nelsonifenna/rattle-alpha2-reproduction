@@ -163,6 +163,35 @@ else
 fi
 echo "evaa_new_exit=$evaa_new_code evaa_check_exit=$evaa_check_code evaa_replay_exit=$evaa_replay_code" | tee "$EVIDENCE/evaa-exits.txt"
 
+negative_check_code=127
+negative_replay_code=127
+restored_check_code=127
+restored_replay_code=127
+saved_failure_replay_code=127
+if [ -d "$EVAA_LAB" ]; then
+  NEGATIVE_LAB="$WORK/evaa-net-only"
+  rm -rf "$NEGATIVE_LAB"
+  cp -R "$EVAA_LAB" "$NEGATIVE_LAB"
+  rm -rf "$NEGATIVE_LAB/.rattle-tolk"
+  cp "$NEGATIVE_LAB/contracts/Reconciliation.tolk" "$EVIDENCE/Reconciliation.original.tolk"
+  perl -0pi -e 's/m\.supplied == m\.poolSupply && m\.borrowed == m\.poolBorrow/m.supplied - m.borrowed == m.poolSupply - m.poolBorrow/' "$NEGATIVE_LAB/contracts/Reconciliation.tolk"
+  grep -n 'consistent =' "$NEGATIVE_LAB/contracts/Reconciliation.tolk" | tee "$EVIDENCE/negative-rule.txt"
+  (cd "$NEGATIVE_LAB" && record negative-check rattle-tolk check --json)
+  negative_check_code=$?
+  cp "$NEGATIVE_LAB/.rattle-tolk/runs/latest/bundle.json" "$EVIDENCE/negative-bundle.json" 2>/dev/null || true
+  (cd "$NEGATIVE_LAB" && record negative-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
+  negative_replay_code=$?
+  cp "$EVIDENCE/Reconciliation.original.tolk" "$NEGATIVE_LAB/contracts/Reconciliation.tolk"
+  grep -n 'consistent =' "$NEGATIVE_LAB/contracts/Reconciliation.tolk" | tee "$EVIDENCE/restored-rule.txt"
+  (cd "$NEGATIVE_LAB" && record restored-check rattle-tolk check --json)
+  restored_check_code=$?
+  (cd "$NEGATIVE_LAB" && record restored-replay rattle-tolk replay .rattle-tolk/runs/latest/bundle.json --case positions --json)
+  restored_replay_code=$?
+  (cd "$NEGATIVE_LAB" && record saved-failure-replay rattle-tolk replay "$EVIDENCE/negative-bundle.json" --case positions --json)
+  saved_failure_replay_code=$?
+fi
+echo "negative_check_exit=$negative_check_code negative_replay_exit=$negative_replay_code restored_check_exit=$restored_check_code restored_replay_exit=$restored_replay_code saved_failure_replay_exit=$saved_failure_replay_code" | tee "$EVIDENCE/negative-exits.txt"
+
 record rattle-tolk-new-help rattle-tolk new --help || true
 EVAA_COPY="$WORK/evaa-copy"
 rm -rf "$EVAA_COPY"
@@ -201,18 +230,27 @@ echo "=== EXECUTION END ==="
   echo "- EVAA replay exit: ${evaa_replay_code:-not run}"
   echo "- EVAA copy check exit: ${evaa_copy_check_code:-not run}"
   echo "- EVAA copy replay exit: ${evaa_copy_replay_code:-not run}"
+  echo "- Negative check exit: ${negative_check_code:-not run}"
+  echo "- Negative replay exit: ${negative_replay_code:-not run}"
+  echo "- Restored check exit: ${restored_check_code:-not run}"
+  echo "- Restored replay exit: ${restored_replay_code:-not run}"
+  echo "- Saved failure replay exit: ${saved_failure_replay_code:-not run}"
   echo ""
   echo "### Parsed EVAA results"
   echo '```'
-  for name in evaa-check evaa-replay evaa-copy-check evaa-copy-replay; do
+  for name in evaa-check evaa-replay negative-check negative-replay restored-check restored-replay saved-failure-replay evaa-copy-check evaa-copy-replay; do
     echo "$name:"
-    jq -c '{command,status,modelProof,tolkEquivalence,traceCheck,error,stages,coverage}' "$EVIDENCE/$name.log" 2>/dev/null || cat "$EVIDENCE/$name.log" 2>/dev/null || echo "not recorded"
+    jq -c '{command,status,modelProof,tolkEquivalence,caseId,reproduced,cases,mismatches,diagnostics,error}' "$EVIDENCE/$name.log" 2>/dev/null || cat "$EVIDENCE/$name.log" 2>/dev/null || echo "not recorded"
   done
+  echo "negative-rule:"
+  cat "$EVIDENCE/negative-rule.txt" 2>/dev/null || echo "not recorded"
+  echo "restored-rule:"
+  cat "$EVIDENCE/restored-rule.txt" 2>/dev/null || echo "not recorded"
   echo '```'
   echo ""
-  echo "### EVAA lab context"
+  echo "### Environment"
   echo '```'
-  cat "$EVIDENCE/evaa-lab-context.txt" 2>/dev/null || echo "not recorded"
+  cat "$EVIDENCE/environment.txt"
   echo '```'
   echo ""
   echo "### Commands"
