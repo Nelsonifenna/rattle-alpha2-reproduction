@@ -30,6 +30,21 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
           df -h
 
+      - name: Install pinned Acton
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/acton-bin"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+            https://github.com/ton-blockchain/acton/releases/download/v1.2.1/acton-x86_64-unknown-linux-gnu.tar.gz \
+            -o "$RUNNER_TEMP/acton.tar.gz"
+          sha256sum "$RUNNER_TEMP/acton.tar.gz"
+          tar -xzf "$RUNNER_TEMP/acton.tar.gz" -C "$RUNNER_TEMP/acton-bin"
+          find "$RUNNER_TEMP/acton-bin" -maxdepth 3 -type f -name acton -print
+          ACTON_BIN=$(find "$RUNNER_TEMP/acton-bin" -type f -name acton | head -1)
+          chmod +x "$ACTON_BIN"
+          dirname "$ACTON_BIN" >> "$GITHUB_PATH"
+          "$ACTON_BIN" --version
+
       - name: Run reproduction
         shell: bash
         run: bash scripts/reproduce.sh
