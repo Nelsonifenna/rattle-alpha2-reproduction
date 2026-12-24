@@ -48,7 +48,7 @@ The component rule flags the second snapshot. A net-only rule misses it because 
 ## Friction found
 
 1. Prerequisites stopped the first clean attempts. With the runner default Node.js, EVAA commands failed with NODE_VERSION, Expected Node.js 24, exit 5. With Node.js 24 in place, check failed with ACTON_VERSION, Expected the pinned Acton executable, exit 5. Installing Node.js 24 and pinned Acton 1.2.1 cleared both. A short prerequisite list before the EVAA commands would save a new contributor two failed runs: Linux x86-64 with AVX2, Node.js 24, Acton 1.2.1, Bazel, and enough memory and disk for the starter build.
-2. The generated EVAA README exit-code guidance is inconsistent. One sentence says the net check test and replay exit with 4. The script in the same README then tests for check exit 3 and replay exit 5. In this reproduction both negative check and negative replay exited 4, and saved failure replay also exited 4. The README script would fail its own assertions on this release.
+2. Correction, 24 December 2026: the generated EVAA README already checks exit 4 for test and exit 4 for replay. An earlier version of this report claimed its script tested for check exit 3 and replay exit 5. Those numbers came from a separate bundled research copy run and were conflated with the README script. That claim is withdrawn. In this reproduction both negative check and negative replay exited 4, and saved failure replay also exited 4, matching the README.
 3. Copying bundle.json alone to another directory breaks replay with BUNDLE_INTEGRITY, Incomplete or altered bundle, exit 5. Replaying the same saved bundle at its original run path works and exits 4. If bundles are meant to be shared as evidence, the sharing unit and integrity rules need one clear sentence in the docs.
 4. First build time is material. The starter build took 553 seconds and the EVAA check took 560 seconds in the recorded run. That is acceptable for a proof tool, but a time expectation in the quickstart would help contributors plan CI timeouts.
 
@@ -61,7 +61,7 @@ The component rule flags the second snapshot. A net-only rule misses it because 
 
 ## Recommendation
 
-Alpha.2 reproduces cleanly once Node.js 24 and Acton 1.2.1 are present. The smallest evidence-led follow-up is a focused documentation and regression fix: correct the EVAA README negative-control exit assertions to the observed 4 and 4, state the prerequisites before the EVAA commands, and add one test that pins those exit codes so the docs cannot drift again. That change touches no proof logic or trusted base.
+Alpha.2 reproduces cleanly once Node.js 24 and Acton 1.2.1 are present. The smallest evidence-led follow-up is a focused documentation and regression fix: link prerequisites before the first EVAA lab command, note that the first check also verifies the standard library and can take several minutes, explain that bundle.json indexes files in its run directory and replay needs the matching local model, and add one regression that replays the saved failure runId after the restored contract passes. That change touches no proof logic or trusted base. It was opened as https://github.com/ever-guild/rattle/pull/57 after maintainer direction on issue 19.
 
 ## Evidence runs
 
